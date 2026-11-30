@@ -73,8 +73,20 @@ func main() {
 	runController(err, tfController, stopCh)
 
 	r := api.SetupRouter(client, dynamicClient, config, clientHub, runningLogStreams)
+
+	// ATLAN PATCH: listen address is configurable so Capacitor can bind to
+	// 127.0.0.1 when an auth proxy (oauth2-proxy) runs as a sidecar in the same
+	// pod. Bound to localhost, nothing outside the pod can reach Capacitor
+	// without going through the proxy. Defaults to ":9000" (all interfaces) so
+	// existing deployments behave exactly as before.
+	listenAddr := os.Getenv("CAPACITOR_LISTEN_ADDR")
+	if listenAddr == "" {
+		listenAddr = ":9000"
+	}
+	logrus.Infof("capacitor listening on %s", listenAddr)
+
 	go func() {
-		err = http.ListenAndServe(":9000", r)
+		err = http.ListenAndServe(listenAddr, r)
 		if err != nil {
 			panic(err)
 		}

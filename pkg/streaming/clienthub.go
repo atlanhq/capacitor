@@ -124,7 +124,12 @@ func (c *Client) writePump() {
 
 // ServeWs handles websocket requests from the peer.
 func ServeWs(hub *ClientHub, w http.ResponseWriter, r *http.Request) {
-	upgrader.CheckOrigin = func(r *http.Request) bool { return true }
+	// ATLAN PATCH: no CheckOrigin override. gorilla/websocket's default allows the
+	// upgrade only when the Origin header is absent or its host equals the request
+	// Host, so another website can't open this stream from a logged-in user's
+	// browser (cross-site WebSocket hijacking). Kong (preserve-host) and
+	// oauth2-proxy (passHostHeader) both keep the tenant Host, so same-origin
+	// browser traffic still matches.
 	conn, err := upgrader.Upgrade(w, r, nil)
 	if err != nil {
 		log.Println(err)
