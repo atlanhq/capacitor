@@ -85,8 +85,14 @@ func main() {
 	}
 	logrus.Infof("capacitor listening on %s", listenAddr)
 
+	// ATLAN PATCH: optional base path. When set (e.g. /api/flux-observability),
+	// Capacitor serves under that prefix itself instead of relying on Kong's
+	// strip-path. An auth proxy in front can then keep the full external path,
+	// so its post-login redirect lands back on Capacitor, not the tenant root.
+	handler := withBasePath(os.Getenv("CAPACITOR_BASE_PATH"), r)
+
 	go func() {
-		err = http.ListenAndServe(listenAddr, r)
+		err = http.ListenAndServe(listenAddr, handler)
 		if err != nil {
 			panic(err)
 		}
